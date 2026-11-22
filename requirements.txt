@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# Core deep-learning stack
+# ---------------------------------------------------------------------------
+# WhisperForAudioClassification requires transformers >= 4.48 and torch >= 2.1.
+# 4.48.3 + 2.4.1 is a well-tested combination for Whisper fine-tuning.
+torch==2.4.1
+# if you need a CUDA-enabled torch wheel, replace the first line with the matching variant (e.g. torch==2.4.1+cu121 --extra-index-url https://download.pytorch.org/whl/cu121).
+torchvision==0.19.1          # optional, but keeps torch ecosystem consistent
+transformers==4.48.3
+huggingface-hub>=0.26.0,<1.0 # transformers dependency; pinned range avoids breaking changes
+
+# ---------------------------------------------------------------------------
+# Scientific / data-processing stack
+# ---------------------------------------------------------------------------
+numpy==1.26.4                # compatible with torch 2.4 and the sklearn/librosa stack
+scipy==1.13.1                # required by scikit-learn and librosa
+pandas==2.2.3                # read_iemocap / read_meld use pd.read_excel & pd.read_csv
+openpyxl==3.1.5              # pandas Excel reader (.xlsx) used in preprocessing.py
+scikit-learn==1.5.2          # PCAProjector.fit() and metrics in testing_utils.py
+librosa==0.10.2              # audio loading in preprocessing.py / representation_extraction.py
+soundfile>=0.12.1            # librosa backend (explicit for Colab reliability)
+
+# ---------------------------------------------------------------------------
+# Visualization
+# ---------------------------------------------------------------------------
+matplotlib==3.9.2            # used in pca_analysis.py, plotting_utils.py, testing_utils.py
+seaborn==0.13.2              # confusion-matrix heatmaps in cvalidation_utils.py / testing_utils.py
+
+# ---------------------------------------------------------------------------
+# Logging / progress
+# ---------------------------------------------------------------------------
+tqdm==4.66.5                 # progress bars throughout preprocessing & training
+tensorboard==2.17.1          # torch.utils.tensorboard.SummaryWriter in main.py
+
+# ---------------------------------------------------------------------------
+# Colab-only helper (Google Drive download)
+# ---------------------------------------------------------------------------
+# colab_utils.py uses gdown when RUN_ENV == "colab".  gdown 5.2.x works on
+# Python 3.10–3.12, which covers both Colab and typical local setups.
+gdown==5.2.0
