@@ -18,6 +18,7 @@ MODEL_NAME = f"{DATA_SET}_{ARCHITECTURE.name}"
 MODEL_SR = 16000
 
 FEATURES_SAVE_PATH = f"../features/{os.path.basename(CHECKPOINTS)}"
+
 SHEMO_PATH = "../shemo"
 AUT_PATH = "../aut"
 

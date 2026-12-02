@@ -13,68 +13,6 @@ from utils.reset_seed import reset_seed
 
 reset_seed(42)
 
-iemofields = ('labels', 'sessions', 'file_names', 'file_paths', 'genders')
-IemoInfo = namedtuple('IemoInfo', iemofields, defaults=(None,) * len(iemofields))
-
-def read_iemocap(iemocap_excel_path, iemo_audios_folder_path, model_sr=16000, save_file_names=True, save_file_path=True):
-
-
-    df = pd.read_excel(iemocap_excel_path, index_col=0)
-    df_cleaned = df[df['emotion'].isin(['ang', 'neu', 'hap', 'sad', 'exc'])]
-
-    # whisper_tiny_processor = WhisperProcessor.from_pretrained('whisper_small')
-    emo2num = {
-        'hap' : 0,
-        'neu' : 1,
-        'sad' : 2,
-        'ang' : 3,
-        'exc' : 0
-    }
-
-    num2emo = {
-        0 : 'Happy',
-        1 : 'Neutral',
-        2 : 'Sad',
-        3 : 'Angery'
-    }
-
-    emotions = []
-    labels = []
-    file_names = []
-    file_paths = []
-    genders = []
-    sessions = []
-
-
-    for root, folders, files in os.walk(iemo_audios_folder_path):
-        for filename in files:
-            file_path = os.path.join(root, filename)
-            if not filename.startswith('.'):
-                title = filename.replace('.wav', '')
-                if title in df_cleaned['name'].tolist():
-                    file_path = os.path.join(root, filename)
-
-                    emotion = df_cleaned[df_cleaned['name'] == title]['emotion'].item()
-                    label = emo2num[emotion]
-
-                    emotions.append(emotion)
-                    labels.append(label)
-                    if save_file_names == True: file_names.append(filename)
-                    else: file_names.append(None)
-                    if save_file_path == True: file_paths.append(file_path)
-                    else: file_paths.append(None)
-                    sessions.append(int(title[4]))
-                    genders.append(title[-4])
-
-    return IemoInfo(
-       labels = labels,
-       file_names = file_names,
-       file_paths = file_paths,
-       sessions = sessions,
-       genders = genders
-    )
-
-
 
 shemofields = ('labels', 'file_names', 'file_paths', 'genders', 'speakers')
 ShemoInfo = namedtuple('ShemoInfo', shemofields, defaults=(None,) * len(shemofields))

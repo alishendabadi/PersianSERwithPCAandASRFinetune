@@ -1,7 +1,7 @@
 from utils.reset_seed import reset_seed
 from utils.training_utils import train
 from utils.testing_utils import test, CrossValidationTestTracker
-from utils.preprocessing import read_shemo_build_loader
+from utils.preprocessing import read_shemo_build_loader, read_aut_build_loader
 from utils.representation_loading import collect_all_representations
 from utils.cvalidation_utils import print_CV_results
 from torch.utils.tensorboard import SummaryWriter
@@ -18,10 +18,28 @@ print(f"TensorBoard log dir: {TB_LOG_DIR}")
 
 writer = SummaryWriter(log_dir=TB_LOG_DIR)
 
-folds = read_shemo_build_loader(number_of_folds=NUMBER_OF_FOLDS,
-                            train_batch_size=TRAIN_BATCH_SIZE,
-                            test_batch_size=TEST_BATCH_SIZE,
-                            shemo_audios_folder_path=SHEMO_PATH)
+LOADER_REGISTRY = {
+    "shemo": lambda: read_shemo_build_loader(
+        number_of_folds=NUMBER_OF_FOLDS,
+        train_batch_size=TRAIN_BATCH_SIZE,
+        test_batch_size=TEST_BATCH_SIZE,
+        shemo_audios_folder_path=SHEMO_PATH,
+    ),
+    "aut": lambda: read_aut_build_loader(
+        number_of_folds=NUMBER_OF_FOLDS,
+        train_batch_size=TRAIN_BATCH_SIZE,
+        test_batch_size=TEST_BATCH_SIZE,
+        aut_audios_folder_path=AUT_PATH,
+    ),
+}
+
+if DATA_SET not in LOADER_REGISTRY:
+    raise ValueError(
+        f"Unsupported DATA_SET='{DATA_SET}'. "
+        f"Available: {list(LOADER_REGISTRY)}"
+    )
+
+folds = LOADER_REGISTRY[DATA_SET]()
 
 
 tracker = CrossValidationTestTracker()
