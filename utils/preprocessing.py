@@ -1,4 +1,6 @@
 
+from collections import namedtuple, defaultdict
+import random    
 import numpy as np
 import pandas as pd
 import librosa, os, torch
@@ -327,47 +329,72 @@ AutInfo = namedtuple('AutInfo', autfields, defaults=(None,) * len(autfields))
 
 def read_aut_build_loader(number_of_folds, aut_audios_folder_path, train_batch_size, test_batch_size):
     print("Creating DataSet ...")
-    folds = []
     raw_dataset = read_aut(aut_audios_folder_path=aut_audios_folder_path)
 
-    # 28 speakers (11 F, 17 M) randomly split into 5 speaker-independent folds
-    sessions = [
-    ['F14', 'F25', 'M01', 'M06', 'M15'],                     #fold1, 296 recordings, 5 speakers
-    ['F10', 'F11', 'M13', 'M18', 'M21'],                     #fold2, 292 recordings, 5 speakers
-    ['F22', 'F26', 'M02', 'M05', 'M20'],                     #fold3, 278 recordings, 5 speakers
-    ['F23', 'F24', 'M03', 'M16', 'M17'],                     #fold4, 283 recordings, 5 speakers
-    ['F04', 'F27', 'F28', 'M07', 'M08', 'M09', 'M12', 'M19'],#fold5, 279 recordings, 8 speakers
-    ]
+    # --- Group files by gender + sentence (e.g. "F04A1R1D01" -> "FA1") ---
+    groups = defaultdict(list)
+    for fname in raw_dataset.file_names:
+        stem = os.path.splitext(os.path.basename(fname))[0]
+        if len(stem) < 5:
+            print(f"Skipping invalid filename: {fname}")
+            continue
+        key = stem[0] + stem[3:5]   # gender char + sentence chars
+        groups[key].append(fname)
 
-    # Safety check: every speaker in the data must be in exactly one fold
-    all_listed = [spk for s in sessions for spk in s]
-    assert len(all_listed) == len(set(all_listed)), "A speaker appears in more than one fold!"
-    found = set(raw_dataset.speakers)
-    missing = sorted(found - set(all_listed))
-    unknown = sorted(set(all_listed) - found)
-    if missing or unknown:
-        print(f"WARNING - speakers in data but not in any fold: {missing}")
-        print(f"WARNING - speakers in folds but not found in data: {unknown}")
+    # Shuffle to randomize ties, then process largest groups first.
+    rng = random.Random(42)
+    group_items = list(groups.items())
+    rng.shuffle(group_items)
+    group_items.sort(key=lambda item: len(item[1]), reverse=True)
 
+    fold_files  = [[] for _ in range(number_of_folds)]
+    fold_groups = [[] for _ in range(number_of_folds)]
+
+    for key, files in group_items:
+        smallest = min(range(number_of_folds), key=lambda i: len(fold_files[i]))
+        fold_files[smallest].extend(files)
+        fold_groups[smallest].append(key)
+
+    # Report assignment (mirrors the standalone script's output).
+    for i in range(number_of_folds):
+        print(
+            f"Fold {i + 1}: {len(fold_files[i])} files | "
+            f"Groups: {', '.join(sorted(fold_groups[i])) or '(none)'}"
+        )
+    print(f"\nTotal files: {sum(len(f) for f in fold_files)}")
+    print(f"Total groups: {len(groups)}")
+    if len(groups) < number_of_folds:
+        print(f"Warning: fewer than {number_of_folds} groups, so some folds are empty.")
+
+    # --- Build filename -> fold lookup ---
+    file_to_fold = {}
+    for fold_idx, files in enumerate(fold_files):
+        for fname in files:
+            file_to_fold[fname] = fold_idx
+
+    # --- Materialize the DataLoaders ---
     file_names_series = pd.Series(raw_dataset.file_names)
-    labels_series = pd.Series(raw_dataset.labels)
+    labels_series     = pd.Series(raw_dataset.labels)
+    all_file_names    = raw_dataset.file_names
 
-    for idx in tqdm(range(number_of_folds)):
-        session = sessions[idx]
-        train_truth = [(i not in session) for i in raw_dataset.speakers]
-        test_truth = [(i in session) for i in raw_dataset.speakers]
-        train_dataset = MyDataset(file_names=file_names_series[train_truth].to_list(),
-                                  labels=labels_series[train_truth].to_list()
-                                  )
+    folds = []
+    for i in range(number_of_folds):
+        test_truth  = [file_to_fold.get(f, -1) == i for f in all_file_names]
+        train_truth = [file_to_fold.get(f, -1) != i for f in all_file_names]
 
-        test_dataset = MyDataset(file_names=file_names_series[test_truth].to_list(),
-                                 labels=labels_series[test_truth].to_list()
-                                 )
+        train_dataset = MyDataset(
+            file_names=file_names_series[train_truth].to_list(),
+            labels=labels_series[train_truth].to_list(),
+        )
+        test_dataset = MyDataset(
+            file_names=file_names_series[test_truth].to_list(),
+            labels=labels_series[test_truth].to_list(),
+        )
 
         loaders = {}
         loaders["TrainLoader"] = DataLoader(train_dataset, batch_size=train_batch_size, shuffle=True)
-        loaders["TestLoader"] = DataLoader(test_dataset, batch_size=test_batch_size, shuffle=False)
+        loaders["TestLoader"] = DataLoader(test_dataset,  batch_size=test_batch_size,  shuffle=False)
         folds.append(loaders)
-    print("DataSet Folds for Aut are Ready!")
 
+    print("DataSet Folds for Aut are Ready!")
     return folds
