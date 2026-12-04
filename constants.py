@@ -5,7 +5,7 @@ if torch.cuda.is_available(): DEVICE = "cuda"
 else: DEVICE = "cpu"
 
 
-CHECKPOINTS_SAVING_PATH = "../trained_models" if RUNNING_ENV == "local" else "./trained_models"
+CHECKPOINTS_SAVING_PATH = "../trained_models"# if RUNNING_ENV == "local" else "./trained_models"
 
 label_to_category = {0: "Happy",
                      1: "Neutral",
@@ -17,7 +17,7 @@ MODEL_NAME = f"{DATA_SET}_{ARCHITECTURE.name}"
 
 MODEL_SR = 16000
 
-FEATURES_SAVE_PATH = f"../features/{os.path.basename(CHECKPOINTS)}" if RUNNING_ENV == "local" else "./features" 
+FEATURES_SAVE_PATH = f"../features/{os.path.basename(CHECKPOINTS)}" if RUNNING_ENV == "local"# else "./features" 
 
 if RUNNING_ENV == "colab":
     from utils.colab_utils import get_colab_dataset_paths
