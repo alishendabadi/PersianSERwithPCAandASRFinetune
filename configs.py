@@ -7,7 +7,13 @@ import sys
 DATA_SET = "shemo"
 EPOCHS = 30
 
-RUNNING_ENV = "colab" if "google.colab" in sys.modules else "local" # Must be either "local" or "colab"
+#RUNNING_ENV = "colab" if "google.colab" in sys.modules else "local" # Must be either "local" or "colab"
+try:
+    import google.colab  # noqa: F401  triggers the lazy import
+    RUNNING_ENV = "colab"
+except ImportError:
+    RUNNING_ENV = "local"
+    
 PERSIAN_FT_CHECKPOINT = True #If True you must use a persian finetuned whisper model
 CHECKPOINTS = (
     "../whisper-small"                          if not PERSIAN_FT_CHECKPOINT and RUNNING_ENV == "local" else
