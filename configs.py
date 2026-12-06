@@ -4,7 +4,7 @@ import os
 from utils.models import *
 import sys
 
-DATA_SET = "shemo"
+DATA_SET = "aut"
 EPOCHS = 30
 
 #RUNNING_ENV = "colab" if "google.colab" in sys.modules else "local" # Must be either "local" or "colab"
@@ -17,7 +17,7 @@ except ImportError:
 PERSIAN_FT_CHECKPOINT = True #If True you must use a persian finetuned whisper model
 CHECKPOINTS = (
     "../whisper-small"                          if not PERSIAN_FT_CHECKPOINT and RUNNING_ENV == "local" else
-    "../whisper-small-finetuned"                if PERSIAN_FT_CHECKPOINT     and RUNNING_ENV == "local" else
+    "../whisper-small-persian-finetuned"                if PERSIAN_FT_CHECKPOINT     and RUNNING_ENV == "local" else
     "openai/whisper-small"                      if not PERSIAN_FT_CHECKPOINT and RUNNING_ENV == "colab" else
     "alishendi/whisper-small-persian-finetuned" if PERSIAN_FT_CHECKPOINT     and RUNNING_ENV == "colab" else
     None
